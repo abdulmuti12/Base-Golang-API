@@ -1,4 +1,4 @@
-# Go RBAC API - MySQL Without Docker
+# Go Base API
 
 **Production-ready REST API** with JWT Authentication, RBAC, and Dynamic Menus.
 
