@@ -1,0 +1,79 @@
+# Binaries / build output
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+*.prof
+*.bin
+
+# Go build folders
+/bin/
+/dist/
+/build/
+
+# Go workspace
+go.work
+go.work.sum
+
+# Dependency cache / vendor
+/vendor/
+
+# Coverage files
+coverage.out
+coverage.html
+*.coverprofile
+
+# Logs
+*.log
+logs/
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE / Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+
+# Air live reload
+tmp/
+
+# Docker override files
+docker-compose.override.yml
+
+# Local config
+config.local.yml
+config.local.yaml
+config.local.json
+
+# Database local files
+*.sqlite
+*.sqlite3
+*.db
+
+# Certificates / keys
+*.pem
+*.key
+*.crt
+*.csr
+
+# SSH / secrets
+id_rsa
+id_rsa.pub
+*.secret
+secrets/
