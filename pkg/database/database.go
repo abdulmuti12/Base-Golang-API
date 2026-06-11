@@ -1,6 +1,7 @@
 package database
 
 import (
+	"errors"
 	"fmt"
 	"log"
 	"os"
@@ -97,10 +98,11 @@ func SeedDefaults(db *gorm.DB) error {
 	log.Println("[DB] Running seeders...")
 
 	// ── 1. Roles ──────────────────────────────────────────────────────────
+	kingRole := &domain.Role{Name: "king", Description: "Full system access — root level"}
 	adminRole := &domain.Role{Name: "admin", Description: "Full system access"}
 	userRole := &domain.Role{Name: "user", Description: "Read-only access"}
 
-	for _, r := range []*domain.Role{adminRole, userRole} {
+	for _, r := range []*domain.Role{kingRole, adminRole, userRole} {
 		if err := db.FirstOrCreate(r, domain.Role{Name: r.Name}).Error; err != nil {
 			return fmt.Errorf("seed role %q: %w", r.Name, err)
 		}
@@ -122,7 +124,12 @@ func SeedDefaults(db *gorm.DB) error {
 		}
 	}
 
-	// ── 3. Assign all permissions to admin ────────────────────────────────
+	// ── 3. Assign permissions ─────────────────────────────────────────────
+	// king gets ALL permissions
+	if err := db.Model(kingRole).Association("Permissions").Replace(perms); err != nil {
+		return fmt.Errorf("assign permissions to king: %w", err)
+	}
+	// admin gets ALL permissions (same as king)
 	if err := db.Model(adminRole).Association("Permissions").Replace(perms); err != nil {
 		return fmt.Errorf("assign permissions to admin: %w", err)
 	}
@@ -151,8 +158,12 @@ func SeedDefaults(db *gorm.DB) error {
 		}
 	}
 
-	// Admin gets all menus; regular user gets Dashboard only.
-	if err := db.Model(adminRole).Association("Menus").Replace([]domain.Menu{*dashboardMenu, *userMgmtMenu, *rolesMgmtMenu, *categoryMgmtMenu}); err != nil {
+	// king & admin get all menus; regular user gets Dashboard only.
+	allMenus := []domain.Menu{*dashboardMenu, *userMgmtMenu, *rolesMgmtMenu, *categoryMgmtMenu}
+	if err := db.Model(kingRole).Association("Menus").Replace(allMenus); err != nil {
+		return fmt.Errorf("assign menus to king: %w", err)
+	}
+	if err := db.Model(adminRole).Association("Menus").Replace(allMenus); err != nil {
 		return fmt.Errorf("assign menus to admin: %w", err)
 	}
 	if err := db.Model(userRole).Association("Menus").Replace([]domain.Menu{*dashboardMenu}); err != nil {
@@ -160,24 +171,38 @@ func SeedDefaults(db *gorm.DB) error {
 	}
 
 	// ── 5. Default admin user ─────────────────────────────────────────────
-	var count int64
-	db.Model(&domain.User{}).Where("email = ?", "admin@example.com").Count(&count)
-	if count == 0 {
+	seeded := false
+	var adminUser domain.User
+	result := db.Where("email = ?", "admin@example.com").First(&adminUser)
+	if errors.Is(result.Error, gorm.ErrRecordNotFound) {
+		// Create new admin user with king role
 		hashed, err := bcrypt.GenerateFromPassword([]byte("admin123"), bcrypt.DefaultCost)
 		if err != nil {
 			return fmt.Errorf("hash admin password: %w", err)
 		}
-		adminUser := &domain.User{
+		newUser := &domain.User{
 			Name:     "Super Admin",
 			Email:    "admin@example.com",
 			Password: string(hashed),
-			RoleID:   adminRole.ID,
+			RoleID:   kingRole.ID,
 			IsActive: true,
 		}
-		if err := db.Create(adminUser).Error; err != nil {
+		if err := db.Create(newUser).Error; err != nil {
 			return fmt.Errorf("seed admin user: %w", err)
 		}
-		log.Println("[DB] Admin user created: admin@example.com / admin123")
+		log.Println("[DB] Admin user created: admin@example.com / admin123 (role: king)")
+		seeded = true
+	} else if result.Error != nil {
+		return fmt.Errorf("check admin user: %w", result.Error)
+	}
+
+	if !seeded {
+		// Assign king role to existing admin user
+		adminUser.RoleID = kingRole.ID
+		if err := db.Save(&adminUser).Error; err != nil {
+			return fmt.Errorf("update admin role to king: %w", err)
+		}
+		log.Println("[DB] Admin user updated to king role: admin@example.com")
 	}
 
 	log.Println("[DB] Seeding completed")

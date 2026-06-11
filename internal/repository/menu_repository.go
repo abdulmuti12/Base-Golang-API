@@ -1,6 +1,8 @@
 package repository
 
 import (
+	"strings"
+
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 	"github.com/yourorg/go-rbac-api/internal/domain"
@@ -43,6 +45,13 @@ func (r *MenuRepository) GetAll(search string, limit, offset int) ([]domain.Menu
 }
 
 func (r *MenuRepository) GetByRole(roleName string) ([]domain.Menu, error) {
+	roleLower := strings.ToLower(strings.TrimSpace(roleName))
+	if roleLower == "king" || roleLower == "admin" {
+		// king & admin get ALL menus regardless of role_menus association
+		var menus []domain.Menu
+		err := r.db.Order("`order` ASC").Find(&menus).Error
+		return menus, err
+	}
 	var role domain.Role
 	if err := r.db.Preload("Menus").Where("name = ?", roleName).First(&role).Error; err != nil {
 		return nil, err

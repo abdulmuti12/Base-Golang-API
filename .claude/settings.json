@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(//Applications/XAMPP/xamppfiles/htdocs/Base-Frontend/components/**)"
+    ],
+    "additionalDirectories": [
+      "/Applications/XAMPP/xamppfiles/htdocs/Base-Frontend/components"
+    ]
+  }
+}

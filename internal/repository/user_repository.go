@@ -52,6 +52,6 @@ func (r *UserRepository) Delete(id uuid.UUID) error {
 
 func (r *UserRepository) GetByEmail(email string) (*domain.User, error) {
 	var user domain.User
-	err := r.db.First(&user, "email = ?", email).Error
+	err := r.db.Preload("Role").First(&user, "email = ?", email).Error
 	return &user, err
 }

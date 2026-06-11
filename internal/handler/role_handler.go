@@ -170,5 +170,15 @@ func (h *RoleHandler) AssignMenus(c *gin.Context) {
 		return
 	}
 
-	response.Success(c, "Menus assigned", nil)
+	role, err := h.service.GetByID(id)
+	if err != nil {
+		response.InternalError(c, "Failed to load role after assignment")
+		return
+	}
+
+	response.Success(c, "Menus assigned", domain.RoleResponse{
+		ID:    role.ID,
+		Name:  role.Name,
+		Menus: role.Menus,
+	})
 }

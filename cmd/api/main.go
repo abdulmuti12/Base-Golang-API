@@ -195,8 +195,15 @@ func adminOnlyMiddleware() gin.HandlerFunc {
 		}
 
 		role, ok := roleRaw.(string)
-		if !ok || !strings.EqualFold(strings.TrimSpace(role), "admin") {
-			response.Forbidden(c, "Forbidden: admin role required")
+		if !ok {
+			response.Forbidden(c, "Forbidden: invalid role")
+			c.Abort()
+			return
+		}
+
+		roleLower := strings.TrimSpace(strings.ToLower(role))
+		if roleLower != "admin" && roleLower != "king" {
+			response.Forbidden(c, "Forbidden: admin or king role required")
 			c.Abort()
 			return
 		}
