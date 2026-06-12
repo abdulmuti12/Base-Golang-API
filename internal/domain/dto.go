@@ -30,7 +30,7 @@ type RegisterRequest struct {
 	Name     string `json:"name"     binding:"required"`
 	Email    string `json:"email"    binding:"required,email"`
 	Password string `json:"password" binding:"required,min=6"`
-	RoleID   string `json:"role_id"  binding:"required,uuid"`
+	RoleID   string `json:"role_id"  binding:"required"`
 }
 
 // ─────────────────────────────────────────────
